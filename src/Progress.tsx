@@ -4,7 +4,7 @@ import { stage } from './domain.ts'
 import type { Order } from './domain.ts'
 
 const repo = 'MANASVI011/SlipSignal'
-const branch = 'demo/dispatch-desk'
+const branch = 'main'
 const git = 'https://github.com/' + repo
 export const historyURL = git + '/commits/' + branch
 const baseline = [
@@ -12,6 +12,7 @@ const baseline = [
   { name: 'Phase 01 · Runnable dispatch desk', sha: '76f3f5ee3e2b61f9b52637656db545418197d065' },
   { name: 'Phase 02 · Hold before typing', sha: 'a213162a94cce4dc369a022ca83007f4505f5d51' },
   { name: 'Phase 03 · Run demo and progress', sha: 'cf43adf0702175e0ffbd384cbc864da5dbe968aa' },
+  { name: 'Phase 04 · Printed slip checks', sha: 'd8aadfc1ca0cef1e99b1da1e68cf63396f6cd2b3' },
 ] as const
 type Commit = { sha: string; name: string }
 const shaFormat = /^[a-f0-9]{40}$/
@@ -19,7 +20,7 @@ const embedded = (import.meta as unknown as { env: { VITE_PREVIEW_REV?: string }
 const shipped = embedded && shaFormat.test(embedded) ? embedded : undefined
 const snapshots: Commit[] = [
   ...baseline,
-  ...(shipped ? [{name: 'Phase 04 · Printed slip checks',sha:shipped}] : []),
+  ...(shipped && !baseline.some(c=>c.sha===shipped) ? [{name: 'Running build',sha:shipped}] : []),
 ]
 type State = 'loading' | 'current' | 'offline'
 
@@ -83,9 +84,9 @@ export function Progress({orders, portable}:{orders:Order[];portable:boolean}) {
       </div>
       <div className="syncStatus" aria-live="polite">
         {state==='current' ? 'Checked at '+time : state==='loading'?'Checking public branch…':(time?'Last checked at '+time:'Saved checkpoints')+' · GitHub unavailable'}
-        <br/><code>{branch}</code>
+        <br/><code>{branch}</code>{shipped && <> · This build <code>{shipped.slice(0,7)}</code></>}
       </div>
-      {shipped && head && shipped!==head && state==='current' && <p>GitHub and this preview show different revisions. This preview has not changed.</p>}
+      {shipped && head && shipped!==head && state==='current' && <p>This build differs from GitHub. Check deployment status before reloading.</p>}
       <div className="commitList">
         {list.slice(0,5).map(c=>
           <a key={c.sha} href={git+'/commit/'+c.sha} target="_blank" rel="noreferrer">
@@ -97,7 +98,7 @@ export function Progress({orders, portable}:{orders:Order[];portable:boolean}) {
       <div className="gates">
         <h3>What still needs checking</h3>
         <p>11C · The PDF checks passed. Print both slips for #1048 and read the codes with a phone. Check them on this desk: the first must stop and the replacement must work just once after packing.</p>
-        <p>12A · Verify the later Mac build against the demo and record the results. This preview uses the recovered pilot.</p>
+        <p>12A · Verify the later Mac build against the demo and record the results. The hosted build uses the recovered pilot.</p>
       </div>
     </div>
   )

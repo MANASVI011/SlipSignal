@@ -11,6 +11,11 @@ export const unlock = (key: string) => {
   password = key
 }
 export class AuthError extends Error {}
+let stamp=''
+export function bind(value:string){stamp=value}
+export function auth(path:'session'|'signup'|'login'|'logout',body?:unknown){
+  return api(path, body)
+}
 async function api(path: string, body?: unknown) {
   const r = await fetch('/api/' + path, {
     method: body ? 'POST' : 'GET',
@@ -19,14 +24,18 @@ async function api(path: string, body?: unknown) {
     headers: {
       'Content-Type': 'application/json',
       'X-Slip-Client': 'desk',
+      ...(stamp ? {'X-Slip-Session':stamp}:{}),
       ...(password ? { Authorization: 'Bearer ' + password } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   })
-  if (r.status === 401) throw new AuthError('This desk is locked.')
-  const d = await r.json()
-  if (!r.ok) throw new Error(d.error || 'Desk unavailable.')
-  return d
+  const data = await r.json().catch(()=>({error:'The service did not return a valid reply.'}))
+  if (r.status === 401 && path!=='login' && path!=='signup') {
+    if (stamp) window.dispatchEvent(new Event('slip-locked'))
+    throw new AuthError('Sign in to continue.')
+  }
+  if (!r.ok || data.error) throw new Error(data.error || 'Desk unavailable.')
+  return data
 }
 function save(rows: Order[]) {
   try {

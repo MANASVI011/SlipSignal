@@ -1,5 +1,7 @@
 import { makeApp } from './app.ts'
 import { openStore } from './store.ts'
+if (process.env.VERCEL || process.env.SLIPSIGNAL_DATABASE_URL)
+  throw Error('The pilot cannot run on a hosted account database. Use the accounts entry point.')
 const port = Number(process.env.PORT || 4317),
   host = process.env.HOST || '127.0.0.1',
   key = process.env.DESK_KEY || ''

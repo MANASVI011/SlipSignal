@@ -7,6 +7,8 @@ This log records this branch only. The earlier desktop phase numbers describe a 
 - [x] **03 · Demonstration and progress** — run the original slip through the real checker, inspect desk totals, and refresh the GitHub history. Browser tests simulate changes in the history and loss of network access. The public branch log, not the browser cache, is the source of truth.
 - [x] **04 · Printed slip rehearsal** — after a size change, the old slip could print the replacement SKU. The receipt now uses its own revision and labels hold, packing, void and sent states. In two independent browser sessions, the PDF rehearsal rendered and decoded five 4 × 6 inch sample labels, checked that a superseded code and an unfinished parcel stop dispatch, and confirmed one successful handover only. [Previous checkpoint](https://github.com/MANASVI011/SlipSignal/commit/cf43adf0702175e0ffbd384cbc864da5dbe968aa).
 
+- [x] **05 · Account and hosting code** — sign up, sign in, sign out, seven-day sessions, shop isolation, per-shop orders, restricted PostgreSQL permissions, stale-tab checks and a hosted health route. The isolated SQL and browser tests are separate from the live deployment. A push alone does not prove deployment.
+
 ## What counts as a pass
 
 Run the checks in the README. This checkpoint passed 26 tests (including disposable PostgreSQL), type checking, both builds and 7 browser scenarios. In addition, the print rehearsal reads QR codes from rendered PDF pages, not from the source component. A phone and paper are still required. The bundled parser is not a live LLM.

@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server", "tests", "scripts", "vite.config.ts"]
+  "include": ["api", "database/pool.d.mts", "src", "server", "tests", "scripts", "vite.config.ts"]
 }

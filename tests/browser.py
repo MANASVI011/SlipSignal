@@ -134,7 +134,7 @@ def progress(browser,url):
     expect(page.locator(".syncStatus")).to_contain_text("Saved checkpoints")
     expect(page.locator(".commitList")).to_contain_text("Phase 02")
     assert len(calls)==4
-    assert all(method=="GET" and not body and "1048" not in url and "sha=demo%2F" in url for method,url,body in calls)
+    assert all(method=="GET" and not body and "1048" not in url and "sha=main" in url for method,url,body in calls)
     click("Close")
     click("Run demo")
     expect(page.get_by_text("Stop · change pending",exact=True)).to_be_visible()

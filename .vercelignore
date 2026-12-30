@@ -1,0 +1,10 @@
+node_modules
+dist
+private-*
+local-*
+.env*
+*.sqlite*
+*.db
+*.zip
+*.log
+coverage

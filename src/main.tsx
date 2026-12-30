@@ -1,3 +1,5 @@
+import { AccountRoot, SignOut } from './Account.tsx'
+import type { Profile } from './Account.tsx'
 import { Progress } from './Progress.tsx'
 import { GitBranch, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -282,7 +284,7 @@ function Guide({ reset, ai }: { reset: () => void; ai: boolean }) {
           ? 'This is a single-browser demo with sample data. It uses local rules and saves in this browser when available.'
           : ai
             ? 'AI suggestions are opt-in. Only a human can approve a change.'
-            : 'Local rules are active. Set OPENAI_API_KEY on the server for optional AI review.'}{' '}
+            : 'Staff review changes locally. No customer message is sent to an AI provider.'}{' '}
         Customer messages must be entered manually. No carrier or shop is connected.
       </p>
       {db.portable && (
@@ -293,7 +295,7 @@ function Guide({ reset, ai }: { reset: () => void; ai: boolean }) {
     </div>
   )
 }
-function App() {
+function App({user,leave}:{user:Profile|null;leave:()=>void}) {
   const [tray, setTray] = useState<string[]>([]),
     [preview, setPreview] = useState(false)
   const [editing, setEditing] = useState<Order | null>(null)
@@ -522,10 +524,12 @@ function App() {
             <button className="buildLink" aria-label="Build progress" title="Build progress" onClick={() => show('Build progress')}>
               <GitBranch size={16}/> <span>Progress</span>
             </button>
+            {user && <span className="env shopPill" title={user.shop}>{user.shop}</span>}
             <span className="env">
               <i />
               {db.portable ? 'Browser demo' : lost ? 'Disconnected' : 'Connected'}
             </span>
+            {user && <SignOut user={user} done={leave}/>}
             <button
               className="help"
               title="How it works"
@@ -558,7 +562,15 @@ function App() {
               </button>
             </section>
           )}
-          {tab === 'Orders' && (
+          {user && !orders.length && !lost && tab==='Orders' && (
+            <section className="firstOrder">
+              <span><Package size={27}/></span>
+              <h2>{user.shop} is ready</h2>
+              <p>Create your first packing slip. Your orders stay separate from the sample shop.</p>
+              <button className="primary" onClick={()=>show('New order')}><Plus size={17}/> New order</button>
+            </section>
+          )}
+          {tab === 'Orders' && (!user || orders.length>0) && (
             <div className={'layout ' + (compact ? 'mobileDetail' : '')}>
               <aside>
                 <div className="row listHead">
@@ -772,4 +784,4 @@ function App() {
     </>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<AccountRoot render={(user,leave)=><App key={user?.desk||'sample'} user={user} leave={leave}/>}/>)

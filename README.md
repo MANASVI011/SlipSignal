@@ -1,6 +1,16 @@
 # SlipSignal · Dispatch desk
 
-**Working demo, not a production system.** This branch preserves the recoverable one-shop pilot separately from the owner's later local candidate. It does not replace that history or establish completion of later milestones. It includes both the React portable app and the Node server. Use fictional orders only.
+**Hosted pilot · use fictional orders only.** The recovered dispatch app has a connected account mode and a separate offline rehearsal. It does not replace the later Mac checkout. Each new account owns a blank desk. A shop name is a label, not an invitation to an existing desk. Passwords need 15–128 characters. Use a unique password: email verification and password recovery are not yet included.
+
+### Vercel + Neon
+
+Import this repository from GitHub at the root, production branch `main`, Node 24.x, Vite. The static client and single Node function share one origin. Use only the dedicated SlipSignal database in the intended team. As its owner, apply `database/runtime.sql` to the empty prepared database once, followed by `database/accounts.sql` once. If the schema/runtime group already exist, **do not repeat** the first step. Only for the newly created `slipsignal_web` login, generate the initial usable password through Neon's protected connection dialog. Never use the owner URL in the app.
+
+Set **SLIPSIGNAL_DATABASE_URL** as a sensitive Production-only environment variable (not VITE_). Use the Neon connection string for `slipsignal_web` on `slipsignal`, TLS required. Keep previews isolated. Never paste secrets in Git, issues or logs. Deploy, check `/api/health` for accounts and the build revision, then check the sign-in page. Missing configuration fails closed. No paid AI calls in hosted mode. Use Git-connected deployments: new pushes to main build production; check the revision and health after each change. Do not point previews at production.
+
+### Repeatable account checks
+
+After npm ci, run `bash scripts/accounts-local.sh` with Node 24, Python 3, OpenSSL and PostgreSQL binaries (pg_config or PG_BINDIR, unprivileged Unix user). This creates and drops its own temporary local test cluster, not a Neon branch. Set ACCOUNT_BROWSER=yes with Playwright Python and CHROMIUM_PATH to exercise registration and logout at two widths. Never use a production connection for tests.
 
 ### Run on localhost
 
