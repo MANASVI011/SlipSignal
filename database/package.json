@@ -5,8 +5,9 @@
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {
-    "test": "node --test ../tests/neon-preflight.test.mjs ../tests/neon-setup.test.mjs",
+    "test": "node --test ../tests/neon-preflight.test.mjs ../tests/neon-setup.test.mjs ../tests/neon-runtime.test.mjs",
     "check": "node --env-file-if-exists=.env.local ../scripts/check-neon.mjs",
+    "runtime": "node --env-file-if-exists=.env.local runtime.mjs",
     "setup": "node --env-file-if-exists=.env.local setup.mjs"
   },
   "dependencies": { "pg": "8.23.1" }

@@ -9,10 +9,12 @@ const stop = () => { throw new Error('Database setup precondition failed.') }
 
 // The hostname confirmation is separate so the operator must select the intended branch.
 // Credentials are never accepted as command arguments.
-export function setupSettings(raw, expectedHost) {
+export function setupSettings(raw, expectedHost, mode = '--create') {
+  if (mode !== '--verify' && mode !== '--create') stop()
   const settings = neonSettings(raw)
   if (settings.host !== expectedHost || !settings.host.startsWith('ep-') ||
-      settings.host.split('.')[0].endsWith('-pooler') || settings.database !== 'neondb') stop()
+      settings.host.split('.')[0].endsWith('-pooler') ||
+      !(settings.database === 'neondb' || (mode === '--verify' && settings.database === target))) stop()
   return {...settings, application_name: 'slipsignal-init', statement_timeout:30000, query_timeout:35000}
 }
 
@@ -70,9 +72,9 @@ async function run() {
     return 2
   }
   let config
-  try { config=setupSettings(process.env.NEON_SETUP_URL,args[1]) }
+  try { config=setupSettings(process.env.NEON_SETUP_URL,args[1],args[0]) }
   catch {
-    console.error('Select a direct Neon neondb endpoint in NEON_SETUP_URL and confirm its exact hostname.')
+    console.error('Confirm the direct Neon endpoint. Use neondb for creation, neondb or slipsignal for verification.')
     return 2
   }
   try {

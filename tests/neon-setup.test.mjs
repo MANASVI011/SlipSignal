@@ -75,3 +75,15 @@ test('Round trip rolls back on success and failure and refuses a wrong target',a
     if (options.db) assert.ok(!f.log.some(q=>q.startsWith('CREATE')))
   }
 })
+
+test('Verify a dashboard-created slipsignal directly; never recreate it or switch branches', () => {
+  const direct=url.replace('neondb','slipsignal')
+  assert.equal(setupSettings(direct,host,'--verify').database,'slipsignal')
+  assert.equal(setupSettings(url,host,'--verify').database,'neondb')
+  assert.throws(()=>setupSettings(direct,host,'--create'))
+  assert.throws(()=>setupSettings(direct,host,'--reset'))
+  assert.throws(()=>setupSettings(direct,'ep-other.eu.example.neon.tech','--verify'))
+  assert.throws(()=>setupSettings(direct.replace('slipsignal','unrelated'),host,'--verify'))
+  const pooled=host.replace('fixture','fixture-pooler')
+  assert.throws(()=>setupSettings(direct.replace(host,pooled),pooled,'--verify'))
+})

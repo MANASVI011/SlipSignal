@@ -28,31 +28,59 @@ npm --prefix database test
 
 The default tests are offline. They never provision anything. Use a new, empty development project for the next steps. Never paste secrets into code, browser variables, logs, tickets or command arguments. Never reuse credentials from another shop.
 
-### Provision once
+### Verify an existing project
 
-Skip creation if a dedicated database already exists. Otherwise select the development branch's **direct** endpoint and the default database, neondb. Use a role permitted to create databases. Put its connection string in the temporary operator secret NEON_SETUP_URL, not in the application environment. Supply the hostname alone to confirm the destination. Replace the fictional hostname below.
-
-```sh
-npm --prefix database run setup -- --create ep-example.region.aws.neon.tech
-```
-
-This creates exactly one database named slipsignal. It never drops or resets an existing database. An existing database must be available and owned by the same role or the command stops. After creation a temporary table is written and checked inside a transaction that is rolled back. No shop records are read. A failed check does not undo database creation. To repeat the test without creating a database:
+If the project already has a database named `slipsignal`, do **not** create another one.
+Select its direct (not pooled) endpoint. Store the owner's connection URL temporarily in
+`NEON_SETUP_URL` in a private, server-side environment. Supply the matching hostname only.
+Substitute the actual hostname for the example below.
 
 ```sh
 npm --prefix database run setup -- --verify ep-example.region.aws.neon.tech
 ```
 
-Remove the operator secret after setup. The setup command does not create a Neon account, select a plan, copy an old database or install guessed application tables.
+This command accepts a direct connection to `slipsignal` or `neondb` on the confirmed
+host. It checks the target database, writes to a temporary table, reads the revision
+back and rolls the transaction back. It never installs business tables or copies old data.
+
+For a separate **new** development project only: if the target database does not exist,
+select the direct `neondb` database as an operator with permission to create databases,
+then use `--create` instead. Existing targets with a different owner or disabled
+connections are refused. The check does not undo database creation. Remove
+`NEON_SETUP_URL` when done. The web server must never use it.
+
+### Prepare database permissions
+
+For a new, dedicated project, run [runtime.sql](database/runtime.sql) once as the
+owner in the `slipsignal` database. This creates a private schema called `slipsignal`
+and a non-login group called `slipsignal_runtime`. It grants schema usage only,
+not table access. It refuses to take over pre-existing names. It does not change
+the public schema, other databases, or an existing role.
+
+[verify-runtime.sql](database/verify-runtime.sql) should return exactly one row with
+five true values. No row, a false flag or an error is not a pass. Do not run setup
+again to repair an existing installation. Check the role and permissions first.
 
 ### Connect the server
 
-Use a dedicated runtime role and grant it only the app permissions the reviewed migrations need. Store its pooled or direct connection to slipsignal in the server secret DATABASE_URL. For local development, a private database/.env.local file is an alternative. Do not use a VITE_ or NEXT_PUBLIC_ variable. Use a standard Neon URL with sslmode=verify-full or sslmode=require and optional channel_binding=require. Server settings explicitly enable certificate checks.
+Use a **separate non-owner login** that inherits only `slipsignal_runtime` and has
+no administrative rights. The group is not a credential. Grant only the table
+operations required by the reviewed app migrations, explicitly under the private
+schema. Keep the login's direct or pooled connection URL in the server secret
+`DATABASE_URL` or a private `database/.env.local` for local testing. Never use a
+client-side variable. Use `sslmode=require` or `sslmode=verify-full` and optional
+`channel_binding=require`. TLS certificate checks are enabled explicitly.
 
 ```sh
-npm --prefix database run check
+npm --prefix database run check    # Basic connection only, read-only
+npm --prefix database run runtime  # Also check the service login and schema privileges
 ```
 
-The check opens a read-only transaction, checks the encrypted connection and disconnects. The server-side module database/pool.mjs exports serverPool() for application integration. Create one pool per server process, not one per request; close it on shutdown. Never import the administrative setup module from the running server.
+Import `openServerPool` from `database/runtime.mjs` once on the server at startup.
+It checks TLS and the effective login before returning a pool. It refuses the owner,
+unrelated role memberships, the wrong database and schema creation privileges.
+This is a startup check, not a full permission audit or a replacement for row policies.
+End the pool on shutdown. Never expose it to the browser.
 
 A successful database check does **not** prove staff sign-in, shop separation, schema compatibility or dispatch correctness. Apply and test the actual application migrations on a non-production branch before connecting a real shop. Do not run app tests against a live database.
 
