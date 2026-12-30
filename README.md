@@ -1,4 +1,31 @@
-# SlipSignal
+# SlipSignal · Dispatch desk
+
+**Working demo, not a production system.** This branch preserves the recoverable one-shop pilot separately from the owner's later local candidate. It does not replace that history or establish completion of later milestones. It includes both the React portable app and the Node server. Use fictional orders only.
+
+### Run on localhost
+
+With Node 24 and npm installed, run from this directory:
+
+```sh
+npm ci
+npm run demo
+```
+
+Open **http://127.0.0.1:4317** on the machine running the command. This defaults to a local SQLite store. For the browser-only demo use the built `dist/SlipSignal.html`. Only the local server shares changes across devices pointed at the same desk. A file or browser-only preview is not a connected shop. Do not enter real shopper data or expose the server publicly. Keep live provider settings out of client builds.
+
+**Try it:** Open order 1048. Check the existing slip: the buyer's recorded request blocks dispatch. Review the suggested changes, explicitly approve, verify the replacement garment and gift wrap, and try both codes. The old slip must stay invalid. Only the latest can be handed over once.
+
+### Verify
+
+```sh
+npm run check
+npm run evaluate
+npm --prefix database ci --ignore-scripts
+npm --prefix database test
+```
+
+The app suite uses SQLite by default. Optional database tests require a **disposable** PostgreSQL instance only. Never point tests at production or a shared database. Browser checks use Python Playwright, Chromium; see the test source for dependencies. The server and browser versions share dispatch rules, but the demo is not a multi-tenant service. There is no permission to treat a demo as a hosted shop.
+
 
 A buyer changes their order after the parcel has been packed. How does the person at the pickup desk know which printed slip to trust?
 
@@ -15,7 +42,7 @@ A message nobody has entered cannot block dispatch. A suggestion is not permissi
 
 ## What's in this branch
 
-This is the database setup and verification package, not the complete application or a hosted release. It does not contain a staff login screen or an approved order schema. Do not point a live shop at it.
+The following sections cover database tooling only. The web demo does not use these hosted setup commands. Never set a live database URL in the demo.
 
 ## PostgreSQL on Neon
 

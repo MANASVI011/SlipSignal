@@ -62,3 +62,9 @@ SlipSignal-QA-*.*
 *.pgdump
 *.backup
 *.tar.gz
+
+# Local application reports
+coverage/
+playwright-report/
+*.sqlite*
+*.log
