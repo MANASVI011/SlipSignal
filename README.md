@@ -77,9 +77,12 @@ npm --prefix database run runtime  # Also check the service login and schema pri
 ```
 
 Import `openServerPool` from `database/runtime.mjs` once on the server at startup.
-It checks TLS and the effective login before returning a pool. It refuses the owner,
-unrelated role memberships, the wrong database and schema creation privileges.
-This is a startup check, not a full permission audit or a replacement for row policies.
+It verifies TLS and the effective login at startup and when a new physical
+connection joins the pool. It refuses the owner, unexpected memberships, the wrong
+database, a login-enabled or administrative permission group, public access to
+the app schema and CREATE in other user schemas. No role or table is changed.
+This is not a per-statement permission audit. Drain and restart pools after role
+or permission changes; an existing connection is not continuously rechecked.
 End the pool on shutdown. Never expose it to the browser.
 
 A successful database check does **not** prove staff sign-in, shop separation, schema compatibility or dispatch correctness. Apply and test the actual application migrations on a non-production branch before connecting a real shop. Do not run app tests against a live database.
@@ -89,3 +92,12 @@ A successful database check does **not** prove staff sign-in, shop separation, s
 Keep source, tests, manifests, lockfiles, migrations and reproducible setup instructions. Keep credentials, shop records, private evidence, dependency folders, build outputs and separate QA archives out. The launch workspace is not the app repository. Removing a local review folder is not a deployment step.
 
 [Neon databases](https://neon.com/docs/manage/databases) · [Database roles](https://neon.com/docs/manage/roles)
+
+### Optional: test fresh database connections locally
+
+With the locked database packages installed, use a non-root shell and PostgreSQL 16+
+server binaries on PATH, Node 24, Python 3 and OpenSSL with `-addext` support.
+Run `bash tests/runtime-local.sh` from the repository root. It uses loopback only,
+temporary credentials and a new PostgreSQL cluster. It verifies a normal app login,
+rejects eight permission changes and a second connection with excess permissions,
+then verifies recovery. It never takes a database URL. This is not a hosted test.

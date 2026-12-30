@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {verifyRuntime,openServerPool} from '../database/runtime.mjs'
 
-const pass={target:true,limited:true,dedicated:true,access:true}
+const pass={target:true,limited:true,dedicated:true,access:true,group_ok:true,private_schema:true}
 function fixture(rows,authorized=true) {
   const log=[]
   return {log,connection:{stream:{encrypted:true,authorized}},
@@ -29,4 +29,27 @@ test('Unverified TLS, a blank URL and a different database fail before any query
   for (const url of ['', other.href]) {
     await assert.rejects(openServerPool(url),e=>!e.message.includes('example'))
   }
+})
+
+test('Every physical connection uses the same read-only check, not just the startup probe',async()=>{
+  const {serverPool}=await import('../database/pool.mjs')
+  const endpoint=new URL('postgresql://ep-test.example.neon.tech/slipsignal?sslmode=require')
+  endpoint.username='fixture'; endpoint.password='example'
+  const pool=serverPool(endpoint.href)
+  try {
+    const gate=pool.options.onConnect
+    assert.equal(gate,verifyRuntime)
+    const first=fixture([pass])
+    await gate(first)
+    assert.equal(first.log.length,1)
+    await assert.rejects(gate(fixture([{...pass,limited:false}])),/dedicated/)
+    await assert.rejects(gate(fixture([pass],false)))
+  } finally { await pool.end() }
+})
+
+test('Verify the private schema, group flags and alternate writable schemas too',async()=>{
+  const probe=fixture([pass])
+  await verifyRuntime(probe)
+  for (const rule of [/aclexplode/,/grantee\s*=\s*0/,/g\.rolcanlogin/,/pg_auth_members/,/other_schema\.oid/])
+    assert.match(probe.log[0],rule)
 })
