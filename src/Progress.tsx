@@ -11,6 +11,7 @@ const baseline = [
   { name: 'Database connection checks', sha: '5e0848dfcdf9c0b96aa8d36231c0ca95144c32db' },
   { name: 'Phase 01 · Runnable dispatch desk', sha: '76f3f5ee3e2b61f9b52637656db545418197d065' },
   { name: 'Phase 02 · Hold before typing', sha: 'a213162a94cce4dc369a022ca83007f4505f5d51' },
+  { name: 'Phase 03 · Run demo and progress', sha: 'cf43adf0702175e0ffbd384cbc864da5dbe968aa' },
 ] as const
 type Commit = { sha: string; name: string }
 const shaFormat = /^[a-f0-9]{40}$/
@@ -18,7 +19,7 @@ const embedded = (import.meta as unknown as { env: { VITE_PREVIEW_REV?: string }
 const shipped = embedded && shaFormat.test(embedded) ? embedded : undefined
 const snapshots: Commit[] = [
   ...baseline,
-  ...(shipped ? [{name: 'Phase 03 · Run demo and progress',sha:shipped}] : []),
+  ...(shipped ? [{name: 'Phase 04 · Printed slip checks',sha:shipped}] : []),
 ]
 type State = 'loading' | 'current' | 'offline'
 
@@ -95,7 +96,7 @@ export function Progress({orders, portable}:{orders:Order[];portable:boolean}) {
       <a className="repoLink" href={historyURL} target="_blank" rel="noreferrer">View all commits <ArrowUpRight size={16}/></a>
       <div className="gates">
         <h3>What still needs checking</h3>
-        <p>11C · Print both slips. On a second device, check that the first code stops pickup and the replacement works just once after packing.</p>
+        <p>11C · The PDF checks passed. Print both slips for #1048 and read the codes with a phone. Check them on this desk: the first must stop and the replacement must work just once after packing.</p>
         <p>12A · Verify the later Mac build against the demo and record the results. This preview uses the recovered pilot.</p>
       </div>
     </div>

@@ -464,10 +464,16 @@ function Paper({ o, scan }: { o: Order; scan: (c: string) => void }) {
               <b>{o.bin}</b>
             </div>
           </div>
-          <div className="sku">{sku(o)}</div>
+          <div className="sku">{sku(o, s)}</div>
           {s.wrap && <strong className="extra">+ Gift wrap</strong>}
           {s.note && <strong className="extra">+ Note “{s.note}”</strong>}
         </div>
+        <p className="dispatchNote">
+          {old ? 'VOID · Do not dispatch' : o.released ? 'SENT · Do not resend' :
+            stage(o) === 'On hold' ? 'HOLD · Set aside and check messages' :
+              stage(o) === 'Packing' ? 'PACKING · Finish checks before pickup' :
+                'Scan again at pickup. One handover only.'}
+        </p>
         <div className="stub">
           <QRCodeSVG
             size={104}

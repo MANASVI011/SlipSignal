@@ -21,13 +21,24 @@ Open the portable browser version and select **Run demo** to check the original 
 
 [Commit history for this branch](https://github.com/MANASVI011/SlipSignal/commits/demo/dispatch-desk/) · [Verification and remaining checks](PROGRESS.md)
 
+### Print rehearsal · order #1048
+
+Use a fresh fictional desk. Print the **REV 01** packing slip first. It must read **HOLD**. Accept the sample size change, then print **REV 02**. Do not use the same slip twice. Reprinting REV 01 must still show M and TEE-SG-M with **VOID**. REV 02 shows L and TEE-SG-L. A printed status is a snapshot, not permission to hand over anything.
+
+Scan the paper codes with a phone QR reader that reads locally. Enter the codes into **Check slip** on the original desk, not a fresh browser demo. The old code must stop. The new one must also stop until you verify TEE-SG-L and confirm gift wrap. Recheck the old code, then hand over the current code once and try it again. The last check must show **Already dispatched**. If you use different independently opened demo sessions, their order IDs may look alike but their codes and state are separate.
+
 ### Verify
+
+Use Python 3, Playwright and Chromium for the browser tests. The print check also needs the Poppler command-line utilities. Run these against sample data only.
 
 ```sh
 npm run check
 npm run evaluate
 npm --prefix database ci --ignore-scripts
 npm --prefix database test
+python3 tests/browser.py
+# Optional print rehearsal: add Poppler (pdftotext and pdftoppm) to PATH
+python3 tests/printed.py
 ```
 
 The app suite uses SQLite by default. Optional database tests require a **disposable** PostgreSQL instance only. Never point tests at production or a shared database. Browser checks use Python Playwright, Chromium; see the test source for dependencies. The server and browser versions share dispatch rules, but the demo is not a multi-tenant service. There is no permission to treat a demo as a hosted shop.
