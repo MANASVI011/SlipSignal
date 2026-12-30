@@ -1,40 +1,63 @@
 # SlipSignal
 
-A buyer changes their order after the parcel is packed. How does the person at the pickup desk know which printed slip to trust?
+A buyer changes their order after the parcel has been packed. How does the person at the pickup desk know which printed slip to trust?
 
-SlipSignal is a packing and handover project for small shops. Its core rule is simple: a recorded change puts the parcel on hold. Staff must confirm the request and check the affected items before dispatch.
+SlipSignal is a packing and handover project for small shops. A recorded change puts the parcel on hold. Staff must confirm the request and check the affected items before dispatch.
 
-## Try the idea
+## Why the revision matters
 
-1. Pack a fictional order in size M and keep the original slip.
-2. Record a buyer's change to L, then a correction back to M.
+1. Pack a fictional size M order. Keep the first slip.
+2. Record a request for L and a correction back to M.
 3. Try the first slip. The size matches, but the packing decision is out of date.
 4. Verify the final contents. Only the latest slip should work, and only once.
 
-A message nobody has entered cannot block dispatch. A model suggestion is not permission to edit an order, and scanning a code is not permission to release it.
+A message nobody has entered cannot block dispatch. A suggestion is not permission to edit an order, and scanning a code is not permission to release it.
 
-## Repository status
+## What's in this branch
 
-This branch contains the repository safeguards and an independent PostgreSQL connection check. The complete app source has not been imported. This is not a hosted service or a production release.
+This is the database setup and verification package, not the complete application or a hosted release. It does not contain a staff login screen or an approved order schema. Do not point a live shop at it.
 
-## Verify a Neon database
+## PostgreSQL on Neon
 
-Run the connection check on the server side, not from a browser. It opens a read-only transaction, checks TLS and the current PostgreSQL session, then disconnects. It does not create tables, configure app login or migrate data.
-
-Use Node.js 24 and the server project's locked `pg` package. For a standalone check before the application is imported, run `npm install --no-save --package-lock=false pg@8.23.1` in a disposable copy. The offline tests do not need a password or a database.
+Use Node.js 24. The database tools have a separate lockfile so they can be tested independently of the web app. From the repo root:
 
 ```sh
-node --test tests/neon-preflight.test.mjs
+npm --prefix database ci --ignore-scripts
+npm --prefix database test
 ```
 
-Put the Neon URL for a dedicated development database in a **server-only** environment variable called `DATABASE_URL`. Never type the URL into the command itself. The check accepts a standard Neon endpoint with `sslmode=verify-full` or `sslmode=require`, and optional `channel_binding=require`. It always requests certificate verification. For local use only, a private, untracked `.env.local` file is an alternative.
+The default tests are offline. They never provision anything. Use a new, empty development project for the next steps. Never paste secrets into code, browser variables, logs, tickets or command arguments. Never reuse credentials from another shop.
+
+### Provision once
+
+Skip creation if a dedicated database already exists. Otherwise select the development branch's **direct** endpoint and the default database, neondb. Use a role permitted to create databases. Put its connection string in the temporary operator secret NEON_SETUP_URL, not in the application environment. Supply the hostname alone to confirm the destination. Replace the fictional hostname below.
 
 ```sh
-node --env-file-if-exists=.env.local scripts/check-neon.mjs
+npm --prefix database run setup -- --create ep-example.region.aws.neon.tech
 ```
 
-A passing live check confirms database access for that environment only. Use a disposable test database for write tests, never the app's live database. Staff sign-in and shop isolation must be tested in the application separately.
+This creates exactly one database named slipsignal. It never drops or resets an existing database. An existing database must be available and owned by the same role or the command stops. After creation a temporary table is written and checked inside a transaction that is rolled back. No shop records are read. A failed check does not undo database creation. To repeat the test without creating a database:
+
+```sh
+npm --prefix database run setup -- --verify ep-example.region.aws.neon.tech
+```
+
+Remove the operator secret after setup. The setup command does not create a Neon account, select a plan, copy an old database or install guessed application tables.
+
+### Connect the server
+
+Use a dedicated runtime role and grant it only the app permissions the reviewed migrations need. Store its pooled or direct connection to slipsignal in the server secret DATABASE_URL. For local development, a private database/.env.local file is an alternative. Do not use a VITE_ or NEXT_PUBLIC_ variable. Use a standard Neon URL with sslmode=verify-full or sslmode=require and optional channel_binding=require. Server settings explicitly enable certificate checks.
+
+```sh
+npm --prefix database run check
+```
+
+The check opens a read-only transaction, checks the encrypted connection and disconnects. The server-side module database/pool.mjs exports serverPool() for application integration. Create one pool per server process, not one per request; close it on shutdown. Never import the administrative setup module from the running server.
+
+A successful database check does **not** prove staff sign-in, shop separation, schema compatibility or dispatch correctness. Apply and test the actual application migrations on a non-production branch before connecting a real shop. Do not run app tests against a live database.
 
 ## What belongs in Git
 
-Keep source, tests, dependency manifests and lockfiles, database migrations, build configuration and reproducible setup instructions together. Use fictional examples. Keep shop records, private receipts, credentials and database connection strings outside Git. Do not commit dependency folders, build outputs or local archives.
+Keep source, tests, manifests, lockfiles, migrations and reproducible setup instructions. Keep credentials, shop records, private evidence, dependency folders, build outputs and separate QA archives out. The launch workspace is not the app repository. Removing a local review folder is not a deployment step.
+
+[Neon databases](https://neon.com/docs/manage/databases) · [Database roles](https://neon.com/docs/manage/roles)

@@ -41,3 +41,10 @@
 **/SlipSignal-Memory.md
 **/SlipSignal-Connect.md
 **/SlipSignal-Codex.md
+**/SlipSignal-QA.*
+**/SlipSignal-QA-*
+**/.vscode
+**/.idea
+**/*.pgdump
+**/*.backup
+**/*.tar.gz

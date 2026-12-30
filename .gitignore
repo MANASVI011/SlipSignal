@@ -51,3 +51,14 @@ SlipSignal-Codex.md
 SlipSignal-Connect.md
 SlipSignal-QA/
 SlipSignal-Review.html
+
+# Separate review archives and local editor settings; keep the real tests.
+.vscode/
+.idea/
+SlipSignal-QA
+SlipSignal-QA.*
+SlipSignal-QA-*/
+SlipSignal-QA-*.*
+*.pgdump
+*.backup
+*.tar.gz

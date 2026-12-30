@@ -1,0 +1,13 @@
+{
+  "name": "slipsignal-postgres",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test ../tests/neon-preflight.test.mjs ../tests/neon-setup.test.mjs",
+    "check": "node --env-file-if-exists=.env.local ../scripts/check-neon.mjs",
+    "setup": "node --env-file-if-exists=.env.local setup.mjs"
+  },
+  "dependencies": { "pg": "8.23.1" }
+}

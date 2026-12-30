@@ -19,7 +19,7 @@ test('Reject missing settings, wrong domains, disabled TLS and duplicate or unsa
 })
 function stub(rows,fail=false){
   const log=[]
-  return {log,async connect(){log.push('connect')},async query(text){log.push(text);if(fail)throw Error('mock failure');return {rows}},async end(){log.push('closed')}}
+  return {log,connection:{stream:{encrypted:true,authorized:rows[0]?.tls!==false}},async connect(){log.push('connect')},async query(text){log.push(text);if(fail)throw Error('mock failure');return {rows}},async end(){log.push('closed')}}
 }
 test('Read-only check does not query orders and always disconnects', async()=>{
   const good=stub([{ok:1,ro:'on',tls:true}])

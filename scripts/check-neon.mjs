@@ -1,5 +1,6 @@
 // SlipSignal: check a server connection without touching order tables or printing secrets.
 import { pathToFileURL } from 'node:url'
+import { createRequire } from 'node:module'
 
 function reject() {
   throw new Error('Set a private server-side DATABASE_URL for a Neon PostgreSQL endpoint with TLS.')
@@ -33,16 +34,24 @@ export function neonSettings(raw) {
   }
 }
 
+// A provider may terminate TLS at a proxy. Verify this client's own socket,
+// not an unrelated connection between a proxy and a Postgres process.
+export function verifyTransport(client) {
+  const stream=client.connection?.stream
+  if (stream?.encrypted !== true || stream.authorized !== true)
+    throw new Error('Read-only TLS verification failed.')
+}
+
 export async function checkConnection(client) {
   try {
     await client.connect()
+    verifyTransport(client)
     await client.query('BEGIN READ ONLY')
     const r = await client.query(
-      "SELECT 1 AS ok, current_setting('transaction_read_only') AS ro, " +
-      "EXISTS(SELECT 1 FROM pg_stat_ssl WHERE pid = pg_backend_pid() AND ssl) AS tls"
+      "SELECT 1 AS ok, current_setting('transaction_read_only') AS ro"
     )
     const x=r.rows[0]
-    if (r.rows.length!==1 || x?.ok!==1 || x.ro!=='on' || x.tls!==true)
+    if (r.rows.length!==1 || x?.ok!==1 || x.ro!=='on')
       throw new Error('Read-only TLS verification failed.')
     await client.query('ROLLBACK')
     return 'PostgreSQL reachable over TLS · read-only query passed. No app data read or modified.'
@@ -57,11 +66,11 @@ async function main() {
     console.error('Re-enable certificate checks and retry.');return 2
   }
   try {
-    const {Client}=await import('pg')
+    const {Client}=createRequire(new URL('../database/package.json',import.meta.url))('pg')
     console.log(await checkConnection(new Client(settings)))
     return 0
   } catch (e) {
-    const reason=({ERR_MODULE_NOT_FOUND:'Install the pg driver in the server project first.',
+    const reason=({MODULE_NOT_FOUND:'Install the locked database dependencies first.',
       '28P01':'Verify the database role and password in your secret manager.',
       '3D000':'Check the selected database in Neon.',
       'ENOTFOUND':'Check endpoint selection and network access.',
