@@ -126,6 +126,7 @@ function Review({
       setLoading(false)
     }
   }
+  const received = o.log.filter(event => event.title.startsWith('Change received')).reverse()
   const delta = changes(latest(o), spec)
   return (
     <section className="card review">
@@ -139,7 +140,7 @@ function Review({
         <div className="bubble" key={n}>
           <div className="row">
             <b>{o.name}</b>
-            <small>{time(o.log[o.messages.length - 1 - n].at)}</small>
+            <small>{time(received.at(n - o.messages.length)?.at || o.log[0].at)}</small>
           </div>
           <p>{msg}</p>
         </div>
@@ -524,6 +525,7 @@ export function Details({
   openMsg: () => void
 }) {
   const held = !!o.messages.length
+  const [reason, setReason] = useState('')
   return (
     <div className="detail">
       <div className="row title">
@@ -544,13 +546,31 @@ export function Details({
         {!o.released && (
           <button className="border message" onClick={openMsg}>
             <MessageSquareText />
-            New message
+            {o.enteringMessage ? 'Resume entry' : 'New message'}
           </button>
         )}
       </div>
       <div className="columns">
         <div className="ops">
-          {held ? (
+          {o.enteringMessage ? (
+            <section className="card stack entryHold" key={o.version}>
+              <h3><MessageSquareText /> Message not saved</h3>
+              <p>Keep this parcel aside. The hold stays active even if you close the message box.</p>
+              <button className="primary" onClick={openMsg}>Finish recording message</button>
+              <details>
+                <summary>Opened by mistake?</summary>
+                <form className="stack" onSubmit={async (e) => {
+                  e.preventDefault()
+                  if (reason.trim()) await run({ type: 'cancelEntry', reason }, 'Entry cancelled with a reason.')
+                }}>
+                  <label>Why is there no new request?
+                    <input maxLength={70} required value={reason} onChange={e => setReason(e.target.value)} />
+                  </label>
+                  <button className="border" disabled={!reason.trim()}>Cancel entry and log reason</button>
+                </form>
+              </details>
+            </section>
+          ) : held ? (
             <Review key={o.version} {...{ o, run, ai, error, openMsg }} />
           ) : (
             <Pack {...{ o, run, scan, openMsg }} />

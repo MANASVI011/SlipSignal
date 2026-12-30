@@ -105,3 +105,28 @@ for (const [label, url] of [
     },
   )
 }
+
+for (const [label, url] of [
+  ['SQLite', undefined],
+  ...(process.env.TEST_POSTGRES_URL ? [['PostgreSQL', process.env.TEST_POSTGRES_URL]] : []),
+] as const) {
+  test(label + ' · lost message after a confirmed hold blocks stale and refreshed pickup desks', async t => {
+    const {req,close} = await fixture(url)
+    t.after(close)
+    const before:Order = (await (await req('new',fresh())).json()).orders[0]
+    const update=(version:number,action:unknown)=>req('update',{id:before.id,version,action})
+    const release={type:'release',code:latest(before).code}
+    assert.equal((await update(1,{type:'verify',part:'sku',value:sku(before)})).status,200)
+    assert.equal((await update(2,{type:'beginEntry'})).status,200)
+    // The editor never saves any text. A fresh reader must still see an active hold.
+    const held:Order = (await (await req('orders')).json()).orders.find((o:Order)=>o.id===before.id)
+    assert.equal(held.enteringMessage,true)
+    assert.equal(held.messages.length,0)
+    assert.equal((await update(2,release)).status,409)
+    assert.equal((await update(held.version,release)).status,409)
+    assert.equal((await update(held.version,{type:'cancelEntry',reason:'  '})).status,400)
+    assert.equal((await update(held.version,{type:'message',text:'Size L please'})).status,200)
+    assert.equal((await update(held.version,{type:'message',text:'Size L please'})).status,409)
+    assert.equal((await update(held.version+1,release)).status,409)
+  })
+}

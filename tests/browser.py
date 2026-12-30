@@ -92,6 +92,19 @@ def run(browser, url, mobile, offline, tmp):
     print('PASS', 'portable' if offline else 'server','mobile' if mobile else 'desktop','QR, changes, tray, packing, handover, persistence, creation & dismissal')
     ctx.close()
 
+def missed_start(browser,url):
+    ctx=browser.new_context()
+    page=ctx.new_page()
+    page.goto(url)
+    page.get_by_text('#1047',exact=True).click()
+    page.route(url+'/api/update', lambda route:route.abort(), times=1)
+    page.get_by_role('button',name='New message').click()
+    expect(page.get_by_role('alert')).to_contain_text('Hold not confirmed')
+    expect(page.locator('textarea')).to_have_count(0)
+    expect(page.get_by_role('alert')).to_contain_text('1047')
+    print('PASS no editor or false saved state when the first hold never reaches the server')
+    ctx.close()
+
 def late_message(browser,url):
     ctx=browser.new_context()
     desk=ctx.new_page()
@@ -104,7 +117,28 @@ def late_message(browser,url):
     second.goto(url)
     second.get_by_text('#1046',exact=True).click()
     second.get_by_role('button',name='New message').click()
+    expect(second.locator('textarea')).to_be_visible()
     second.locator('textarea').fill('Please switch to XL')
+    # Drop the larger write after the hold has been confirmed. A new independent
+    # desk must see the stop without waiting for this operator to retry.
+    second.route(url+'/api/update', lambda route: route.abort(), times=1)
+    second.get_by_role('button',name='Save & hold parcel').click()
+    expect(second.get_by_role('alert')).to_be_visible()
+    expect(second.locator('textarea')).to_have_value('Please switch to XL')
+    fresh=browser.new_context()
+    pickup=fresh.new_page()
+    pickup.goto(url)
+    pickup.get_by_text('#1046',exact=True).click()
+    pickup.get_by_role('button',name='Check this slip').click()
+    expect(pickup.get_by_text('Stop · message not saved',exact=True)).to_be_visible()
+    expect(pickup.get_by_role('button',name='Confirm handover')).to_have_count(0)
+    fresh.close()
+    second.get_by_role('button',name='Close',exact=True).click()
+    second.reload()
+    second.get_by_text('#1046',exact=True).click()
+    second.get_by_role('button',name='Resume entry').click()
+    second.locator('textarea').fill('Please switch to XL')
+    print('PASS failed save, fresh dispatcher blocked, close and reload retain the hold')
     second.get_by_role('button',name='Save & hold parcel').click()
     expect(second.get_by_text('Change request',exact=True)).to_be_visible()
     desk.bring_to_front()
@@ -123,6 +157,7 @@ if __name__=='__main__':
         try:
             url=proc.stdout.readline().strip().split()[-1]
             run(b,url,False,False,tmp)
+            missed_start(b,url)
             late_message(b,url)
         finally:
             proc.terminate()

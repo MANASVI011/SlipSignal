@@ -31,6 +31,12 @@ A buyer changes their order after the parcel has been packed. How does the perso
 
 SlipSignal is a packing and handover project for small shops. A recorded change puts the parcel on hold. Staff must confirm the request and check the affected items before dispatch.
 
+## What changed in this demo
+
+When you click **New message**, the desk saves a dispatch hold **before** opening the editor. Failed saves, closing the editor and reloading do not clear a confirmed hold. Resume entry to save the message. An accidental start requires a reason; prior requests remain on hold. A replacement slip still requires a human decision.
+
+**Boundary:** This does not monitor an inbox. No service knows about a request that never reaches it. If the first hold is unconfirmed, stop the physical parcel and notify pickup staff. Browser-only demo data is local to its own browser, not a remote device. Use the server to test independent desks. A shared desk key is not staff authentication.
+
 ## Why the revision matters
 
 1. Pack a fictional size M order. Keep the first slip.

@@ -126,7 +126,7 @@ function Message({ o, save }: { o: Order; save: (s: string) => void }) {
           </button>
         ))}
       </div>
-      <p>This immediately pauses handover in SlipSignal. Remove personal details before saving.</p>
+      <p>Handover is on hold. Closing this box keeps it paused. Remove personal details before saving.</p>
       <button className="primary" disabled={!s.trim()}>
         Save & hold parcel
       </button>
@@ -294,6 +294,7 @@ function Guide({ reset, ai }: { reset: () => void; ai: boolean }) {
 function App() {
   const [tray, setTray] = useState<string[]>([]),
     [preview, setPreview] = useState(false)
+  const [editing, setEditing] = useState<Order | null>(null)
   const [orders, setOrders] = useState<Order[]>([]),
     [id, setID] = useState(''),
     [tab, setTab] = useState<Tab>('Orders'),
@@ -396,6 +397,27 @@ function App() {
     }
   }
   const run = async (action: Action, msg: string) => perform(() => db.send(chosen, action), msg)
+  const startEntry = async () => {
+    const target = chosen
+    if (!target || target.released || working.current) return
+    let snapshot = target
+    if (!target.enteringMessage) {
+      const saved = await perform(async () => {
+        const rows = await db.send(target, { type: 'beginEntry' })
+        const held = rows.find(o => o.id === target.id && o.enteringMessage)
+        if (!held) throw Error('No saved hold.')
+        snapshot = held
+        return rows
+      }, '')
+      if (!saved) {
+        warn('Hold not confirmed. Physically set parcel #' + target.id + ' aside and notify pickup staff. Reconnect and retry.')
+        return
+      }
+    }
+    warn('')
+    setEditing(snapshot)
+    show('Customer message')
+  }
   const scan = (s: string) => {
     setPreview(Boolean(s) && !db.portable)
     setCode(s)
@@ -413,6 +435,7 @@ function App() {
   }
   const close = () => {
     show(null)
+    setEditing(null)
     warn('')
   }
   function exportLog() {
@@ -590,7 +613,7 @@ function App() {
                     error={warn}
                     run={run}
                     scan={scan}
-                    openMsg={() => show('Customer message')}
+                    openMsg={startEntry}
                   />
                 ) : (
                   <div className="empty">
@@ -684,11 +707,14 @@ function App() {
               }}
             />
           )}
-          {modal === 'Customer message' && chosen && (
+          {modal === 'Customer message' && editing && chosen?.id === editing.id && (
             <Message
-              o={chosen}
+              o={editing}
               save={(text) => {
-                void run({ type: 'message', text }, 'Handover paused. Review the customer request.')
+                void perform(
+                  () => db.send(editing, { type: 'message', text }),
+                  'Handover paused. Review the customer request.',
+                )
               }}
             />
           )}

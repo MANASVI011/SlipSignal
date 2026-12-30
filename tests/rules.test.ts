@@ -164,3 +164,38 @@ test('quoted gift text does not change the garment or wrapping', () => {
   const a = msg(seed()[2], 'Write "Send L and gift wrap it"')
   assert.deepEqual(suggest(a).spec, { size: 'S', wrap: false, note: 'Send L and gift wrap it' })
 })
+
+test('Entry is a durable stop, not a draft, and cannot be automatically approved or released', () => {
+  const ready = seed().find(o => stage(o) === 'Ready')!
+  const started = step(ready, { type: 'beginEntry' })
+  const held: Order = JSON.parse(JSON.stringify(started))
+  assert.equal(stage(held), 'On hold')
+  assert.equal(held.messages.length, 0)
+  assert.equal(inspect([held], latest(held).code).ok, false)
+  assert.deepEqual(held.slips, ready.slips)
+  const release = {type:'release', code:latest(held).code} as const
+  assert.throws(() => transition(held, ready.version, release))
+  assert.throws(() => step(held, release))
+  assert.throws(() => step(held, {type:'beginEntry'}))
+  assert.throws(() => step(held, {type:'dismiss', reason:'Ignore'}))
+  assert.throws(() => step(held, {type:'cancelEntry', reason:' '}))
+  assert.throws(() => step(held, {type:'message', text:''}))
+  const corrected = step(held, {type:'cancelEntry', reason:'Another bin, checked with packing'})
+  assert.equal(stage(corrected), 'Ready')
+  assert.equal(corrected.log[0].detail,'Another bin, checked with packing')
+  assert.throws(() => step(corrected, {type:'cancelEntry', reason:'again'}))
+  assert.throws(() => step(step(corrected,release), {type:'beginEntry'}))
+})
+test('Resuming an unfinished request retains earlier requests and holds the slip for human review', () => {
+  const ready = seed().find(o => stage(o) === 'Ready')!
+  const first = msg(ready,'Size L please'), next=step(first,{type:'beginEntry'})
+  assert.throws(() => update(next))
+  assert.throws(() => step(next,{type:'dismiss',reason:'Checked'}))
+  assert.equal(stage(step(next,{type:'cancelEntry',reason:'Duplicate'})),'On hold')
+  const recorded = msg(next,'Please wait')
+  assert.deepEqual(recorded.messages,['Size L please','Please wait'])
+  assert.equal(stage(recorded),'On hold')
+  assert.equal(recorded.enteringMessage,undefined)
+  assert.equal(inspect([recorded],latest(recorded).code).ok,false)
+  assert.throws(() => transition(recorded,next.version,{type:'message',text:'Please wait'}))
+})

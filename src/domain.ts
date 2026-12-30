@@ -32,6 +32,8 @@ export const decision = z.object({
 export type Spec = z.infer<typeof decision>
 export const messageSchema = z.string().trim().min(1).max(1200)
 export const actionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('beginEntry') }).strict(),
+  z.object({ type: z.literal('cancelEntry'), reason: short }).strict(),
   z.object({ type: z.literal('message'), text: messageSchema }),
   z.object({ type: z.literal('approve'), spec: decision, reviewed: z.literal(true) }),
   z.object({ type: z.literal('dismiss'), reason: short }),
@@ -50,6 +52,7 @@ export type Order = Omit<Input, 'size'> & {
   slips: Slip[]
   checked: string[]
   messages: string[]
+  enteringMessage?: boolean
   released: boolean
   log: Log[]
 }
@@ -73,7 +76,7 @@ export const parts = (o: Order) => [
 ]
 export function stage(o: Order) {
   if (o.released) return 'Sent'
-  if (o.messages.length) return 'On hold'
+  if (o.enteringMessage || o.messages.length) return 'On hold'
   if (parts(o).every((p) => o.checked.includes(p))) return 'Ready'
   return 'Packing'
 }
@@ -147,6 +150,13 @@ export function inspect(
         order.slips.length +
         '. Check the latest instructions before dispatch.',
     }
+  if (order.enteringMessage)
+    return {
+      ...info,
+      ok: false,
+      headline: 'Stop · message not saved',
+      reason: 'Set the parcel aside. Finish recording the message at the order desk.',
+    }
   if (order.messages.length)
     return {
       ...info,
@@ -181,8 +191,21 @@ export function transition(
   ensure(!o.released, 'This order has already been dispatched.')
   const before = latest(o)
   const record = (title: string, detail: string) => o.log.unshift({ at, title, detail })
-  if (a.type === 'message') {
+  // The entry hold lives on the order, not in a textarea. Only a successful save
+  // or an explicit, explained cancellation can end it. No timer clears a hold.
+  if (o.enteringMessage)
+    ensure(a.type === 'message' || a.type === 'cancelEntry', 'Finish recording the message first.')
+  if (a.type === 'beginEntry') {
+    ensure(o.messages.length < 12, 'This batch is full. Set the parcel aside and resolve earlier requests first.')
+    o.enteringMessage = true
+    record('Message entry started', 'Handover paused until the message is recorded or the hold is explained.')
+  } else if (a.type === 'cancelEntry') {
+    ensure(o.enteringMessage, 'No unfinished message entry.')
+    delete o.enteringMessage
+    record('Message entry cancelled', a.reason)
+  } else if (a.type === 'message') {
     ensure(o.messages.length < 12, 'Resolve this batch of changes before adding more.')
+    delete o.enteringMessage
     o.messages.push(a.text)
     record('Change received · dispatch paused', a.text)
   } else if (a.type === 'approve') {

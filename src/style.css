@@ -1520,3 +1520,8 @@ dialog .error {
     overflow-wrap: anywhere;
   }
 }
+.entryHold {border-top: 3px solid #bd6325}
+.entryHold p {font-size:1rem;line-height:1.6}
+.entryHold details {padding-top:13px;border-top:1px solid var(--line)}
+.entryHold summary {cursor:pointer;color:var(--muted);font-weight:600}
+.entryHold details form {margin-top:14px}
