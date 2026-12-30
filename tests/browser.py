@@ -92,6 +92,50 @@ def run(browser, url, mobile, offline, tmp):
     print('PASS', 'portable' if offline else 'server','mobile' if mobile else 'desktop','QR, changes, tray, packing, handover, persistence, creation & dismissal')
     ctx.close()
 
+def progress(browser,url):
+    # Exercise the GitHub integration deterministically without calling GitHub.
+    ctx=browser.new_context(viewport={"width":390,"height":844})
+    page=ctx.new_page()
+    page.set_default_timeout(4500)
+    calls=[]
+    def history(route):
+        req=route.request
+        calls.append((req.method,req.url,req.post_data))
+        if len(calls)>2:
+            route.abort()
+            return
+        sha=("a" if len(calls)==1 else "b")*40
+        route.fulfill(status=200,headers={"access-control-allow-origin":"*"},
+            json=[{"sha":sha,"commit":{"message":"Test checkpoint "+str(len(calls))+"\nNot the title"}}])
+    ctx.route("https://api.github.com/**",history)
+    page.goto(url)
+    def click(text):page.get_by_role("button",name=text,exact=True).click()
+    click("Build progress")
+    expect(page.locator(".syncStatus")).to_contain_text("Checked at")
+    head=page.locator(".commitList a").first
+    expect(head).to_contain_text("Test checkpoint 1")
+    expect(head).to_have_attribute("href",re.compile(r"/commit/a{40}$"))
+    for width in (320,390,768,1360):
+        page.set_viewport_size({"width":width,"height":844})
+        assert page.locator("dialog").evaluate("el => el.scrollWidth <= el.clientWidth+1")
+    click("Refresh")
+    expect(head).to_contain_text("Test checkpoint 2")
+    expect(head).to_have_attribute("href",re.compile(r"/commit/b{40}$"))
+    click("Refresh")
+    expect(page.locator(".syncStatus")).to_contain_text("GitHub unavailable")
+    expect(head).to_contain_text("Test checkpoint 2")
+    click("Close")
+    click("Build progress")
+    expect(page.locator(".syncStatus")).to_contain_text("Saved checkpoints")
+    expect(page.locator(".commitList")).to_contain_text("Phase 02")
+    assert len(calls)==4
+    assert all(method=="GET" and not body and "1048" not in url and "sha=demo%2F" in url for method,url,body in calls)
+    click("Close")
+    click("Run demo")
+    expect(page.get_by_text("Stop · change pending",exact=True)).to_be_visible()
+    print("PASS Run demo, progress layout, simulated GitHub refresh and offline checkpoints")
+    ctx.close()
+
 def missed_start(browser,url):
     ctx=browser.new_context()
     page=ctx.new_page()
@@ -150,6 +194,7 @@ if __name__=='__main__':
     with sync_playwright() as p, tempfile.TemporaryDirectory() as d:
         tmp=Path(d)
         b=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+        progress(b,(ROOT/"dist/SlipSignal.html").as_uri())
         for mobile in [False,True]:
             run(b,(ROOT/'dist/SlipSignal.html').as_uri(),mobile,True,tmp)
         env={**os.environ,'PORT':'4331','HOST':'127.0.0.1','DB_PATH':str(tmp/'test.sqlite'),'DESK_KEY':'','SAMPLES':'on','DATABASE_URL':'','OPENAI_API_KEY':''}

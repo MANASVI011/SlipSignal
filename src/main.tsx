@@ -1,3 +1,5 @@
+import { Progress } from './Progress.tsx'
+import { GitBranch, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -33,7 +35,7 @@ import './style.css'
 
 const tabs = ['Orders', 'Check slip', 'Pickup', 'Activity'] as const
 type Tab = (typeof tabs)[number]
-type Modal = 'New order' | 'Customer message' | 'How it works' | 'Reset demo' | null
+type Modal = 'Build progress' | 'New order' | 'Customer message' | 'How it works' | 'Reset demo' | null
 function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -321,6 +323,7 @@ function App() {
         .toLowerCase()
         .includes(search.replace(/^#/, '').trim().toLowerCase()),
   )
+  const example = db.portable ? orders.find(o => o.id === '1048') : undefined
   const chosen = visible.find((x) => x.id === current?.id) || visible[0]
   const jump = (id: string) => {
     setTab('Orders')
@@ -516,9 +519,12 @@ function App() {
             })}
           </nav>
           <div className="right">
+            <button className="buildLink" aria-label="Build progress" title="Build progress" onClick={() => show('Build progress')}>
+              <GitBranch size={16}/> <span>Progress</span>
+            </button>
             <span className="env">
               <i />
-              {db.portable ? 'Offline demo' : lost ? 'Disconnected' : 'Connected'}
+              {db.portable ? 'Browser demo' : lost ? 'Disconnected' : 'Connected'}
             </span>
             <button
               className="help"
@@ -541,6 +547,17 @@ function App() {
       )}
       {loaded ? (
         <main aria-busy={busy}>
+          {example && tab === 'Orders' && (
+            <section className="rehearsal" aria-label="Slip rehearsal">
+              <div>
+                <strong>Will the first slip still work?</strong>
+                <p>Test order #1048 after a buyer changes the size. Sample data stays in this browser.</p>
+              </div>
+              <button className="primary" onClick={() => scan(example.slips[0].code)}>
+                <Play size={16} fill="currentColor" /> Run demo
+              </button>
+            </section>
+          )}
           {tab === 'Orders' && (
             <div className={'layout ' + (compact ? 'mobileDetail' : '')}>
               <aside>
@@ -693,6 +710,7 @@ function App() {
       )}
       {modal && (
         <Dialog title={modal} close={close}>
+          {modal === 'Build progress' && <Progress orders={orders} portable={db.portable} />}
           {modal === 'New order' && (
             <NewOrder
               save={async (data) => {

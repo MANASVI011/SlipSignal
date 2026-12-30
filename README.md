@@ -15,6 +15,12 @@ Open **http://127.0.0.1:4317** on the machine running the command. This defaults
 
 **Try it:** Open order 1048. Check the existing slip: the buyer's recorded request blocks dispatch. Review the suggested changes, explicitly approve, verify the replacement garment and gift wrap, and try both codes. The old slip must stay invalid. Only the latest can be handed over once.
 
+### Follow the build
+
+Open the portable browser version and select **Run demo** to check the original slip on #1048 without releasing anything. **Progress** shows saved desk counts. Opening it or choosing **Refresh** checks the public GitHub branch. It sends only a public commit-list query without cookies or order details. If offline or rate-limited, it labels the last result or bundled checkpoints. The preview does not install code from GitHub. To include its exact Git revision in a preview build, set `VITE_PREVIEW_REV` to the verified full Git commit ID when building.
+
+[Commit history for this branch](https://github.com/MANASVI011/SlipSignal/commits/demo/dispatch-desk/) · [Verification and remaining checks](PROGRESS.md)
+
 ### Verify
 
 ```sh
