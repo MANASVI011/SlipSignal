@@ -1,0 +1,53 @@
+# Dependency trees and local tool caches
+node_modules/
+.npm/
+.npm-cache/
+npm-cache/
+.pnpm-store/
+.cache/
+.vite/
+*.tsbuildinfo
+
+# Compiled and generated files
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+.vercel/
+.netlify/
+
+# Credentials and local configuration; the example contains no values
+.env
+.env.*
+.envrc
+!.env.example
+.npmrc
+*.pem
+*.p12
+*.pfx
+*.key
+
+# Shop state, exports, printed demo copies and private test receipts
+*.sqlite*
+*.db
+*.db-shm
+*.db-wal
+*.dump
+*.sql.gz
+local-data/
+private-data/
+local-evidence/
+private-evidence/
+local-backups/
+*.bundle
+*.zip
+SlipSignal-Memory.md
+SlipSignal-Codex.md
+SlipSignal-Connect.md
+SlipSignal-QA/
+SlipSignal-Review.html
